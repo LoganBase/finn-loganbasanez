@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finn's Oceanic Command Submarine</title>
+    <meta name="description" content="Board Finn's exploration submarine. Dive deep into the oceanic trenches, ping the active sonar, and discover deep sea creatures.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color-shallow: #021a2e;
+            --bg-color-abyss: #010811;
+            --panel-bg: rgba(2, 20, 36, 0.7);
+            --border-glow: 0 0 15px rgba(0, 240, 255, 0.25);
+            --sonar-cyan: #00f0ff;
+            --sonar-green: #39ff14;
+            --sonar-red: #ff3366;
+            --text-main: #e0f2fe;
+            --text-muted: #7dd3fc;
+            --border-color: rgba(0, 240, 255, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color-shallow);
+            /* Smooth background transition when diving */
+            background-image: linear-gradient(180deg, var(--bg-color-shallow) 0%, var(--bg-color-abyss) 100%);
+            color: var(--text-main);
+            font-family: 'Space Grotesk', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            transition: background 1.5s ease;
+        }
+
+        /* Bubbles effect canvas */
+        #bubbles-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        header {
+            background: rgba(1, 10, 18, 0.85);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--border-color);
+            box-shadow: 0 4px 20px rgba(0, 240, 255, 0.15);
+            z-index: 10;
+        }
+
+        h1 {
+            font-family: 'Share Tech Mono', monospace;
+            font-weight: 700;
+            font-size: 1.7rem;
+            color: var(--sonar-cyan);
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+            letter-spacing: 1px;
+        }
+
+        .submarine-depth-hud {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1rem;
+            color: var(--sonar-green);
+            background: rgba(0, 255, 0, 0.05);
+            padding: 6px 12px;
+            border: 1px solid rgba(0, 255, 0, 0.2);
+            border-radius: 4px;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            flex-grow: 1;
+            padding: 25px;
+            gap: 25px;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            z-index: 1;
+        }
+
+        @media (max-width: 900px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .sub-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .sub-panel:hover {
+            border-color: rgba(0, 240, 255, 0.4);
+            box-shadow: 0 0 25px rgba(0, 240, 255, 0.15);
+        }
+
+        .panel-heading {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.1rem;
+            color: var(--sonar-cyan);
+            border-bottom: 1px solid rgba(0, 240, 255, 0.15);
+            padding-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Radar screen styling */
+        .radar-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            background: #000b14;
+            border: 4px solid var(--border-color);
+            border-radius: 50%;
+            width: 280px;
+            height: 280px;
+            margin: 10px auto;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.1);
+            overflow: hidden;
+        }
+
+        #radar-canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Sub navigation / Controls */
+        .div-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .sub-btn {
+            background: linear-gradient(135deg, #021a2e, #010811);
+            border: 2px solid var(--sonar-cyan);
+            color: var(--sonar-cyan);
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-family: 'Share Tech Mono', monospace;
+            cursor: pointer;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(0, 240, 255, 0.15);
+        }
+
+        .sub-btn:hover {
+            background: var(--sonar-cyan);
+            color: #010a12;
+            box-shadow: 0 0 20px var(--sonar-cyan);
+            transform: translateY(-2px);
+        }
+
+        .sub-btn:active {
+            transform: translateY(1px);
+        }
+
+        .sub-btn.btn-red {
+            border-color: var(--sonar-red);
+            color: var(--sonar-red);
+            box-shadow: 0 4px 10px rgba(255, 51, 102, 0.15);
+        }
+        .sub-btn.btn-red:hover {
+            background: var(--sonar-red);
+            color: white;
+            box-shadow: 0 0 20px var(--sonar-red);
+        }
+
+        /* Sonar Readings logger */
+        .sonar-log {
+            background: #00070d;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            height: 150px;
+            overflow-y: auto;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--sonar-green);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        /* Depth Info dashboard card */
+        .gauge-metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .metric-title {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .metric-value {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.2rem;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bubbles-canvas"></canvas>
+
+    <header>
+        <h1>Finn's Oceanographic Command</h1>
+        <div class="submarine-depth-hud" id="hud-depth">DEPTH: 50m</div>
+    </header>
+
+    <div class="grid-container">
+        
+        <!-- Left Panel: Sonar View & controller -->
+        <div class="sub-panel">
+            <div class="panel-heading">
+                <span>Sonar Sweep Terminal</span>
+                <span id="sonar-radar-pulse" style="color: var(--sonar-green);">RADAR SCANNER</span>
+            </div>
+
+            <!-- Sonar Radar Canvas -->
+            <div class="radar-container">
+                <canvas id="radar-canvas" width="280" height="280"></canvas>
+            </div>
+
+            <!-- Controls -->
+            <div class="div-controls">
+                <button class="sub-btn btn-red" onclick="pingSonar()">PING SONAR</button>
+                <button class="sub-btn" onclick="diveDeeper()">DIVE DEEPER</button>
+            </div>
+
+            <div class="panel-heading" style="margin-top: 10px;">
+                <span>Hydro-phone Scan Log</span>
+            </div>
+
+            <div class="sonar-log" id="sonar-log">
+                <div>[SYSTEM] Submarine systems initialized.</div>
+                <div>[SYSTEM] Current pressure: 5 atmospheres. Shallow zone.</div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Submarine Dashboard Details -->
+        <div class="sub-panel">
+            <div class="panel-heading">
+                <span>Sub Telemetry</span>
+                <span style="color: var(--sonar-cyan);">VESSEL-FN1</span>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 15px;">
+                <div class="gauge-metric">
+                    <span class="metric-title">Vessel Zone</span>
+                    <span class="metric-value" id="sub-zone">Epipelagic</span>
+                </div>
+                <hr style="border: 0; border-bottom: 1px dashed var(--border-color);">
+
+                <div class="gauge-metric">
+                    <span class="metric-title">Outside Pressure</span>
+                    <span class="metric-value" id="sub-pressure">5 atm</span>
+                </div>
+                <hr style="border: 0; border-bottom: 1px dashed var(--border-color);">
+
+                <div class="gauge-metric">
+                    <span class="metric-title">Water Temp</span>
+                    <span class="metric-value" id="sub-temp">18°C</span>
+                </div>
+                <hr style="border: 0; border-bottom: 1px dashed var(--border-color);">
+
+                <div class="gauge-metric">
+                    <span class="metric-title">Cloudflare DNS</span>
+                    <span class="metric-value" style="color: var(--sonar-cyan);">CONNECTED</span>
+                </div>
+            </div>
+
+            <div class="panel-heading" style="margin-top: 15px;">
+                <span>Zone Details</span>
+            </div>
+            
+            <p id="zone-description" style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4;">
+                Shallow sunlight zone (0m - 200m). Warm waters, bustling life, and light penetrates fully. Dive deeper to discover the twilight!
+            </p>
+
+            <div style="font-size: 0.75rem; color: rgba(255,255,255,0.3); text-align: center; margin-top: auto; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px;">
+                Deploy pipeline synced. Finn's sub-domain template.
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Sonar Web Audio & Canvas Radar Sweep logic -->
+    <script>
+        // --- WEB AUDIO API SONAR PING SYNTH ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSonarPing() {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const delay = audioCtx.createDelay();
+            const delayGain = audioCtx.createGain();
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            // Connect echo delay line
+            gain.connect(delay);
+            delay.connect(delayGain);
+            delayGain.connect(audioCtx.destination);
+
+            osc.type = 'sine';
+            const now = audioCtx.currentTime;
+
+            // Frequency sweep starting high and holding a bit
+            osc.frequency.setValueAtTime(800, now);
+            osc.frequency.setValueAtTime(800, now + 0.1);
+            osc.frequency.exponentialRampToValueAtTime(300, now + 0.6);
+
+            // Volume decay
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+
+            // Echo parameters
+            delay.delayTime.setValueAtTime(0.25, now);
+            delayGain.gain.setValueAtTime(0.05, now);
+            delayGain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+
+            osc.start();
+            osc.stop(now + 1.2);
+        }
+
+        // --- RADAR CANVAS SWEEP ---
+        const radarCanvas = document.getElementById('radar-canvas');
+        const rCtx = radarCanvas.getContext('2d');
+        const cx = radarCanvas.width / 2;
+        const cy = radarCanvas.height / 2;
+        const maxRadius = radarCanvas.width / 2 - 10;
+        
+        let angle = 0;
+        let pings = []; // Found targets to render as blips
+
+        function drawRadar() {
+            rCtx.fillStyle = 'rgba(0, 11, 20, 0.08)'; // trail fade
+            rCtx.fillRect(0, 0, radarCanvas.width, radarCanvas.height);
+
+            // Draw circular grid lines
+            rCtx.strokeStyle = 'rgba(0, 240, 255, 0.15)';
+            rCtx.lineWidth = 1;
+            for (let r = maxRadius / 3; r <= maxRadius; r += maxRadius / 3) {
+                rCtx.beginPath();
+                rCtx.arc(cx, cy, r, 0, Math.PI * 2);
+                rCtx.stroke();
+            }
+
+            // Cross-hairs
+            rCtx.beginPath();
+            rCtx.moveTo(cx - maxRadius, cy); rCtx.lineTo(cx + maxRadius, cy);
+            rCtx.moveTo(cx, cy - maxRadius); rCtx.lineTo(cx, cy + maxRadius);
+            rCtx.stroke();
+
+            // Draw radar sweep line
+            const sweepX = cx + Math.cos(angle) * maxRadius;
+            const sweepY = cy + Math.sin(angle) * maxRadius;
+            
+            rCtx.beginPath();
+            rCtx.moveTo(cx, cy);
+            rCtx.lineTo(sweepX, sweepY);
+            rCtx.strokeStyle = 'rgba(0, 240, 255, 0.4)';
+            rCtx.lineWidth = 2;
+            rCtx.stroke();
+
+            // Render discovered blips
+            pings.forEach(p => {
+                const age = Date.now() - p.time;
+                if (age < 5000) { // Keep blips for 5 seconds
+                    const alpha = 1 - (age / 5000);
+                    rCtx.beginPath();
+                    rCtx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+                    rCtx.fillStyle = `rgba(57, 255, 20, ${alpha})`;
+                    rCtx.shadowColor = '#39ff14';
+                    rCtx.shadowBlur = 8;
+                    rCtx.fill();
+                }
+            });
+
+            angle += 0.015;
+            requestAnimationFrame(drawRadar);
+        }
+        drawRadar();
+
+        // --- BUBBLES FLOATING SYSTEM ---
+        const bCanvas = document.getElementById('bubbles-canvas');
+        const bCtx = bCanvas.getContext('2d');
+
+        let bubbles = [];
+
+        function resizeBCanvas() {
+            bCanvas.width = window.innerWidth;
+            bCanvas.height = window.innerHeight;
+        }
+
+        function initBubbles() {
+            bubbles = [];
+            for (let i = 0; i < 30; i++) {
+                bubbles.push({
+                    x: Math.random() * bCanvas.width,
+                    y: bCanvas.height + Math.random() * 200,
+                    vy: -(Math.random() * 0.8 + 0.3),
+                    radius: Math.random() * 4 + 1.5,
+                    wobbleSpeed: Math.random() * 0.05 + 0.01,
+                    wobbleOffset: Math.random() * Math.PI
+                });
+            }
+        }
+
+        function drawBubbles() {
+            bCtx.clearRect(0, 0, bCanvas.width, bCanvas.height);
+            bCtx.strokeStyle = 'rgba(0, 240, 255, 0.15)';
+            bCtx.lineWidth = 1;
+
+            bubbles.forEach(b => {
+                b.y += b.vy;
+                // Add horizontal wobble
+                const wx = b.x + Math.sin(Date.now() * b.wobbleSpeed + b.wobbleOffset) * 5;
+                
+                if (b.y < -20) {
+                    b.y = bCanvas.height + 20;
+                    b.x = Math.random() * bCanvas.width;
+                }
+
+                bCtx.beginPath();
+                bCtx.arc(wx, b.y, b.radius, 0, Math.PI * 2);
+                bCtx.stroke();
+            });
+
+            requestAnimationFrame(drawBubbles);
+        }
+
+        window.addEventListener('resize', resizeBCanvas);
+        resizeBCanvas();
+        initBubbles();
+        drawBubbles();
+
+        // --- SUBMARINE EXPLORATION GAME ---
+        let currentDepth = 50;
+        const zones = [
+            { max: 200, name: "Epipelagic Zone", temp: "18°C", desc: "Shallow sunlight zone (0m - 200m). Warm waters, bustling life, and light penetrates fully. Dive deeper to discover the twilight!" },
+            { max: 1000, name: "Mesopelagic Zone", temp: "8°C", desc: "The twilight zone (200m - 1,000m). Light starts fading into an eerie glow. Strangely shaped lanternfish live here." },
+            { max: 4000, name: "Bathypelagic Zone", temp: "4°C", desc: "The midnight zone (1,000m - 4,000m). Complete darkness. Anglerfish hunt with glowing lures." },
+            { max: 6000, name: "Abyssopelagic Zone", temp: "2°C", desc: "The abyss (4,000m - 6,000m). Extremely high pressure. Organisms here survive on marine snow." },
+            { max: 11000, name: "Hadal Trenches", temp: "1°C", desc: "The deep ocean trenches (6,000m - 11,000m). The deepest, coldest places on Earth. Extreme water pressure, home to blind amphipods." }
+        ];
+
+        const monsterAlerts = [
+            "Giant Architeuthis Squid spotted",
+            "Bioluminescent Jelly cluster encountered",
+            "Sunken Cargo Vessel detected",
+            "Deep sea thermal vent found",
+            "Ancient Megalodon tooth detected in silt",
+            "Kraken signature matching 98%",
+            "Mysterious hydrothermal spire detected"
+        ];
+
+        function logSonar(msg) {
+            const logBox = document.getElementById('sonar-log');
+            const div = document.createElement('div');
+            div.textContent = `[SONAR] ${msg}`;
+            logBox.appendChild(div);
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function pingSonar() {
+            playSonarPing();
+            
+            // Randomly position a blip on radar canvas
+            const dist = Math.random() * maxRadius * 0.8;
+            const theta = Math.random() * Math.PI * 2;
+            const px = cx + Math.cos(theta) * dist;
+            const py = cy + Math.sin(theta) * dist;
+            
+            pings.push({ x: px, y: py, time: Date.now() });
+
+            // Logger message
+            const eventIndex = Math.floor(Math.random() * monsterAlerts.length);
+            const coordLat = (Math.random() * 90).toFixed(4);
+            const coordLon = (Math.random() * 180).toFixed(4);
+            logSonar(`${monsterAlerts[eventIndex]} at Lat ${coordLat}°N, Lon ${coordLon}°W.`);
+        }
+
+        function diveDeeper() {
+            // increase depth
+            if (currentDepth >= 11000) {
+                logSonar("Vessel reached the bottom of the Mariana Trench. Cannot dive deeper!");
+                return;
+            }
+            
+            currentDepth += 2000;
+            if (currentDepth > 11000) currentDepth = 11000;
+
+            playSonarPing();
+
+            // Find current zone
+            let currentZone = zones[0];
+            for (let i = 0; i < zones.length; i++) {
+                if (currentDepth <= zones[i].max) {
+                    currentZone = zones[i];
+                    break;
+                }
+            }
+
+            // Update telemetry
+            document.getElementById('hud-depth').innerText = `DEPTH: ${currentDepth}m`;
+            document.getElementById('sub-zone').innerText = currentZone.name;
+            document.getElementById('sub-temp').innerText = currentZone.temp;
+            
+            const atmospheres = Math.floor(currentDepth / 10) + 1;
+            document.getElementById('sub-pressure').innerText = `${atmospheres} atm`;
+            document.getElementById('zone-description').innerText = currentZone.desc;
+
+            logSonar(`Submarine descended to ${currentDepth} meters. Entered ${currentZone.name}.`);
+
+            // Adjust background colors slightly darker
+            const doc = document.body.style;
+            if (currentDepth > 8000) {
+                doc.backgroundColor = '#000205';
+            } else if (currentDepth > 4000) {
+                doc.backgroundColor = '#01050b';
+            } else if (currentDepth > 1000) {
+                doc.backgroundColor = '#010c17';
+            }
+        }
+    </script>
+</body>
+</html>
