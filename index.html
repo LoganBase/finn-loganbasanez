@@ -251,15 +251,23 @@
                 <span id="sonar-radar-pulse" style="color: var(--sonar-green);">RADAR SCANNER</span>
             </div>
 
-            <!-- Sonar Radar Canvas -->
-            <div class="radar-container">
-                <canvas id="radar-canvas" width="280" height="280"></canvas>
-            </div>
+            <!-- Flex Container for Controls and Radar side-by-side -->
+            <div class="radar-and-controls-wrapper" style="display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 30px; margin: 15px 0 20px;">
+                
+                <!-- Controls Column on the Left -->
+                <div class="div-controls" style="display: flex; flex-direction: column; gap: 10px; flex: 1; align-items: stretch; max-width: 260px; min-width: 180px;">
+                    <button class="sub-btn btn-red" onclick="pingSonar()">PING SONAR</button>
+                    <button class="sub-btn" onclick="diveDeeper()">DIVE DEEPER</button>
+                    <a href="https://chess.loganbasanez.com" target="_blank" rel="noopener noreferrer" class="sub-btn" style="text-decoration: none; text-align: center;">Chess</a>
+                    <button class="sub-btn" style="opacity: 0.5; cursor: not-allowed;" disabled>Target Lock</button>
+                    <button class="sub-btn" style="opacity: 0.5; cursor: not-allowed;" disabled>Auxiliary Log</button>
+                </div>
 
-            <!-- Controls -->
-            <div class="div-controls">
-                <button class="sub-btn btn-red" onclick="pingSonar()">PING SONAR</button>
-                <button class="sub-btn" onclick="diveDeeper()">DIVE DEEPER</button>
+                <!-- Sonar Radar Canvas on the Right -->
+                <div class="radar-container" style="margin: 0; flex-shrink: 0;">
+                    <canvas id="radar-canvas" width="280" height="280"></canvas>
+                </div>
+
             </div>
 
             <div class="panel-heading" style="margin-top: 10px;">
